@@ -1,0 +1,124 @@
+-- SGBD: postgresql
+-- PostgreSQL 16.2 on x86_64-pc-linux-gnu
+-- quiz_quizattempt: 15000 linhas
+-- quiz_userresponse: 100683 linhas
+-- usuário 'demo_0007' (id=8): 300 rodadas
+==============================================================================
+CONSULTA 1 — JOIN (histórico paginado: GET /api/rodadas/)
+==============================================================================
+SELECT t.id, c.nome AS categoria, a.nome AS assunto, t.modo, t.iniciado_em,
+       t.acertos, t.erros, t.percentual
+FROM quiz_quizattempt t
+JOIN quiz_quiz q      ON q.id = t.quiz_id
+JOIN quiz_category c  ON c.id = q.categoria_id
+LEFT JOIN quiz_subject a ON a.id = t.assunto_id
+WHERE t.usuario_id = 8 AND t.finalizado_em IS NOT NULL
+ORDER BY t.iniciado_em DESC
+LIMIT 10;
+-- resultado (até 5 linhas):
+   2339 | Matemática | None | normal | 2026-11-22 23:16:03.695586+00:00 | 3 | 2 | 60.0
+   2295 | Engenharia de Software | None | normal | 2026-11-22 13:06:03.695586+00:00 | 0 | 3 | 0.0
+   2137 | Banco de dados | None | normal | 2026-11-22 07:42:03.695586+00:00 | 4 | 3 | 57.1
+   2193 | Inteligência Artificial | None | normal | 2026-11-22 07:01:03.695586+00:00 | 1 | 4 | 20.0
+   2197 | Engenharia de Software | None | normal | 2026-11-22 04:31:03.695586+00:00 | 2 | 1 | 66.7
+
+-- plano de execução:
+   Limit  (cost=30.06..30.08 rows=10 width=66) (actual time=0.215..0.218 rows=10 loops=1)
+     Buffers: shared hit=10
+     ->  Sort  (cost=30.06..30.81 rows=300 width=66) (actual time=0.214..0.216 rows=10 loops=1)
+           Sort Key: t.iniciado_em DESC
+           Sort Method: top-N heapsort  Memory: 27kB
+           Buffers: shared hit=10
+           ->  Hash Left Join  (cost=4.00..23.57 rows=300 width=66) (actual time=0.022..0.166 rows=300 loops=1)
+                 Hash Cond: (t.assunto_id = a.id)
+                 Buffers: shared hit=10
+                 ->  Hash Join  (cost=2.60..21.38 rows=300 width=60) (actual time=0.017..0.132 rows=300 loops=1)
+                       Hash Cond: (q.categoria_id = c.id)
+                       Buffers: shared hit=9
+                       ->  Hash Join  (cost=1.44..18.96 rows=300 width=51) (actual time=0.010..0.089 rows=300 loops=1)
+                             Hash Cond: (t.quiz_id = q.id)
+                             Buffers: shared hit=8
+                             ->  Index Scan using quiz_quizattempt_usuario_id_995a5c41 on quiz_quizattempt t  (cost=0.29..16.54 rows=300 width=51) (actual time=0.005..0.048 rows=300 loops=1)
+                                   Index Cond: (usuario_id = 8)
+                                   Filter: (finalizado_em IS NOT NULL)
+                                   Buffers: shared hit=7
+                             ->  Hash  (cost=1.07..1.07 rows=7 width=16) (actual time=0.002..0.003 rows=7 loops=1)
+                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                   Buffers: shared hit=1
+                                   ->  Seq Scan on quiz_quiz q  (cost=0.00..1.07 rows=7 width=16) (actual time=0.001..0.001 rows=7 loops=1)
+                                         Buffers: shared hit=1
+                       ->  Hash  (cost=1.07..1.07 rows=7 width=25) (actual time=0.005..0.005 rows=7 loops=1)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             Buffers: shared hit=1
+                             ->  Seq Scan on quiz_category c  (cost=0.00..1.07 rows=7 width=25) (actual time=0.003..0.003 rows=7 loops=1)
+                                   Buffers: shared hit=1
+                 ->  Hash  (cost=1.18..1.18 rows=18 width=22) (actual time=0.004..0.004 rows=18 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                       Buffers: shared hit=1
+                       ->  Seq Scan on quiz_subject a  (cost=0.00..1.18 rows=18 width=22) (actual time=0.001..0.002 rows=18 loops=1)
+                             Buffers: shared hit=1
+   Planning:
+     Buffers: shared hit=12
+   Planning Time: 0.236 ms
+   Execution Time: 0.236 ms
+
+==============================================================================
+CONSULTA 2 — JOIN + agregação (desempenho por assunto)
+==============================================================================
+SELECT s.nome AS assunto,
+       COUNT(*) AS respondidas,
+       SUM(CASE WHEN r.correta THEN 1 ELSE 0 END) AS acertos,
+       ROUND(100.0 * SUM(CASE WHEN r.correta THEN 1 ELSE 0 END) / COUNT(*), 1) AS aproveitamento
+FROM quiz_userresponse r
+JOIN quiz_quizattempt t ON t.id = r.tentativa_id
+JOIN quiz_question p    ON p.id = r.pergunta_id
+JOIN quiz_subject s     ON s.id = p.assunto_id
+WHERE t.usuario_id = 8 AND r.resposta_id IS NOT NULL
+GROUP BY s.nome
+ORDER BY aproveitamento ASC;
+-- resultado (até 5 linhas):
+   Média, Moda e Mediana | 112 | 40 | 35.7
+   Recursão | 74 | 27 | 36.5
+   Complexidade | 37 | 14 | 37.8
+   Probabilidade Condicional | 95 | 36 | 37.9
+   Medidas de Dispersão | 94 | 36 | 38.3
+
+-- plano de execução:
+   Sort  (cost=1776.76..1776.81 rows=18 width=62) (actual time=1.525..1.528 rows=18 loops=1)
+     Sort Key: (round(((100.0 * (sum(CASE WHEN r.correta THEN 1 ELSE 0 END))::numeric) / (count(*))::numeric), 1))
+     Sort Method: quicksort  Memory: 26kB
+     Buffers: shared hit=923
+     ->  HashAggregate  (cost=1775.98..1776.39 rows=18 width=62) (actual time=1.493..1.501 rows=18 loops=1)
+           Group Key: s.nome
+           Batches: 1  Memory Usage: 24kB
+           Buffers: shared hit=923
+           ->  Hash Join  (cost=7.39..1760.88 rows=2014 width=15) (actual time=0.041..1.208 rows=1950 loops=1)
+                 Hash Cond: (p.assunto_id = s.id)
+                 Buffers: shared hit=923
+                 ->  Hash Join  (cost=5.99..1752.94 rows=2014 width=9) (actual time=0.030..0.958 rows=1950 loops=1)
+                       Hash Cond: (r.pergunta_id = p.id)
+                       Buffers: shared hit=922
+                       ->  Nested Loop  (cost=0.58..1742.03 rows=2014 width=9) (actual time=0.008..0.667 rows=1950 loops=1)
+                             Buffers: shared hit=919
+                             ->  Index Scan using quiz_quizattempt_usuario_id_995a5c41 on quiz_quizattempt t  (cost=0.29..16.54 rows=300 width=8) (actual time=0.004..0.035 rows=300 loops=1)
+                                   Index Cond: (usuario_id = 8)
+                                   Buffers: shared hit=7
+                             ->  Index Scan using quiz_userresponse_tentativa_id_a6e59177 on quiz_userresponse r  (cost=0.29..5.68 rows=7 width=17) (actual time=0.001..0.001 rows=6 loops=300)
+                                   Index Cond: (tentativa_id = t.id)
+                                   Filter: (resposta_id IS NOT NULL)
+                                   Buffers: shared hit=912
+                       ->  Hash  (cost=4.07..4.07 rows=107 width=16) (actual time=0.020..0.020 rows=107 loops=1)
+                             Buckets: 1024  Batches: 1  Memory Usage: 14kB
+                             Buffers: shared hit=3
+                             ->  Seq Scan on quiz_question p  (cost=0.00..4.07 rows=107 width=16) (actual time=0.002..0.011 rows=107 loops=1)
+                                   Buffers: shared hit=3
+                 ->  Hash  (cost=1.18..1.18 rows=18 width=22) (actual time=0.009..0.009 rows=18 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                       Buffers: shared hit=1
+                       ->  Seq Scan on quiz_subject s  (cost=0.00..1.18 rows=18 width=22) (actual time=0.004..0.005 rows=18 loops=1)
+                             Buffers: shared hit=1
+   Planning:
+     Buffers: shared hit=22
+   Planning Time: 0.270 ms
+   Execution Time: 1.554 ms
+

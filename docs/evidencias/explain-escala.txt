@@ -1,0 +1,174 @@
+-- Teste de escala (consulta 1) — PostgreSQL 16.2, dentro de uma transação com ROLLBACK (o banco não é alterado).
+-- Insere 30.000 rodadas FICTÍCIAS para um único usuário e compara o plano COM e SEM o índice idx_tent_usuario_inicio.
+-- Cenário extremo e artificial, para mostrar como cada plano escala; não representa um usuário real.
+
+          ?column?
+-----------------------------
+ rodadas do usuario 8: 30300
+
+                   ?column?
+----------------------------------------------
+ --- COM o indice idx_tent_usuario_inicio ---
+
+                                                                                 QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.84..4.62 rows=10 width=66) (actual time=0.028..0.102 rows=10 loops=1)
+   Buffers: shared hit=34
+   ->  Nested Loop Left Join  (cost=0.84..11493.92 rows=30393 width=66) (actual time=0.027..0.100 rows=10 loops=1)
+         Buffers: shared hit=34
+         ->  Nested Loop  (cost=0.70..6770.99 rows=30393 width=60) (actual time=0.025..0.094 rows=10 loops=1)
+               Buffers: shared hit=34
+               ->  Nested Loop  (cost=0.56..6046.40 rows=30393 width=51) (actual time=0.023..0.080 rows=10 loops=1)
+                     Buffers: shared hit=22
+                     ->  Index Scan using idx_tent_usuario_inicio on quiz_quizattempt t  (cost=0.41..5334.24 rows=30393 width=51) (actual time=0.015..0.058 rows=10 loops=1)
+                           Index Cond: (usuario_id = 8)
+                           Buffers: shared hit=10
+                     ->  Memoize  (cost=0.14..0.16 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=10)
+                           Cache Key: t.quiz_id
+                           Cache Mode: logical
+                           Hits: 4  Misses: 6  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                           Buffers: shared hit=12
+                           ->  Index Scan using quiz_quiz_pkey on quiz_quiz q  (cost=0.13..0.15 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=6)
+                                 Index Cond: (id = t.quiz_id)
+                                 Buffers: shared hit=12
+               ->  Memoize  (cost=0.14..1.87 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=10)
+                     Cache Key: q.categoria_id
+                     Cache Mode: logical
+                     Hits: 4  Misses: 6  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                     Buffers: shared hit=12
+                     ->  Index Scan using quiz_category_pkey on quiz_category c  (cost=0.13..1.86 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=6)
+                           Index Cond: (id = q.categoria_id)
+                           Buffers: shared hit=12
+         ->  Index Scan using quiz_subject_pkey on quiz_subject a  (cost=0.14..0.16 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=10)
+               Index Cond: (id = t.assunto_id)
+ Planning:
+   Buffers: shared hit=198
+ Planning Time: 0.718 ms
+ Execution Time: 0.137 ms
+(33 rows)
+
+                                                                                 QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.84..4.62 rows=10 width=66) (actual time=0.019..0.048 rows=10 loops=1)
+   Buffers: shared hit=34
+   ->  Nested Loop Left Join  (cost=0.84..11493.92 rows=30393 width=66) (actual time=0.018..0.047 rows=10 loops=1)
+         Buffers: shared hit=34
+         ->  Nested Loop  (cost=0.70..6770.99 rows=30393 width=60) (actual time=0.017..0.042 rows=10 loops=1)
+               Buffers: shared hit=34
+               ->  Nested Loop  (cost=0.56..6046.40 rows=30393 width=51) (actual time=0.014..0.030 rows=10 loops=1)
+                     Buffers: shared hit=22
+                     ->  Index Scan using idx_tent_usuario_inicio on quiz_quizattempt t  (cost=0.41..5334.24 rows=30393 width=51) (actual time=0.010..0.015 rows=10 loops=1)
+                           Index Cond: (usuario_id = 8)
+                           Buffers: shared hit=10
+                     ->  Memoize  (cost=0.14..0.16 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=10)
+                           Cache Key: t.quiz_id
+                           Cache Mode: logical
+                           Hits: 4  Misses: 6  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                           Buffers: shared hit=12
+                           ->  Index Scan using quiz_quiz_pkey on quiz_quiz q  (cost=0.13..0.15 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=6)
+                                 Index Cond: (id = t.quiz_id)
+                                 Buffers: shared hit=12
+               ->  Memoize  (cost=0.14..1.87 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=10)
+                     Cache Key: q.categoria_id
+                     Cache Mode: logical
+                     Hits: 4  Misses: 6  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                     Buffers: shared hit=12
+                     ->  Index Scan using quiz_category_pkey on quiz_category c  (cost=0.13..1.86 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=6)
+                           Index Cond: (id = q.categoria_id)
+                           Buffers: shared hit=12
+         ->  Index Scan using quiz_subject_pkey on quiz_subject a  (cost=0.14..0.16 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=10)
+               Index Cond: (id = t.assunto_id)
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.352 ms
+ Execution Time: 0.075 ms
+(33 rows)
+
+                            ?column?
+----------------------------------------------------------------
+ --- SEM o indice (so o indice automatico da FK usuario_id) ---
+
+                                                                      QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2484.96..2484.98 rows=10 width=66) (actual time=31.198..31.204 rows=10 loops=1)
+   Buffers: shared hit=929
+   ->  Sort  (cost=2484.96..2560.94 rows=30393 width=66) (actual time=31.197..31.202 rows=10 loops=1)
+         Sort Key: t.iniciado_em DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=929
+         ->  Hash Left Join  (cost=3.72..1828.17 rows=30393 width=66) (actual time=0.246..24.532 rows=30300 loops=1)
+               Hash Cond: (t.assunto_id = a.id)
+               Buffers: shared hit=929
+               ->  Hash Join  (cost=2.31..1746.99 rows=30393 width=60) (actual time=0.235..19.540 rows=30300 loops=1)
+                     Hash Cond: (q.categoria_id = c.id)
+                     Buffers: shared hit=928
+                     ->  Hash Join  (cost=1.16..1617.74 rows=30393 width=51) (actual time=0.222..13.807 rows=30300 loops=1)
+                           Hash Cond: (t.quiz_id = q.id)
+                           Buffers: shared hit=927
+                           ->  Seq Scan on quiz_quizattempt t  (cost=0.00..1488.50 rows=30393 width=51) (actual time=0.211..8.379 rows=30300 loops=1)
+                                 Filter: ((finalizado_em IS NOT NULL) AND (usuario_id = 8))
+                                 Rows Removed by Filter: 14700
+                                 Buffers: shared hit=926
+                           ->  Hash  (cost=1.07..1.07 rows=7 width=16) (actual time=0.006..0.006 rows=7 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on quiz_quiz q  (cost=0.00..1.07 rows=7 width=16) (actual time=0.002..0.003 rows=7 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Hash  (cost=1.07..1.07 rows=7 width=25) (actual time=0.009..0.009 rows=7 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on quiz_category c  (cost=0.00..1.07 rows=7 width=25) (actual time=0.004..0.005 rows=7 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=1.18..1.18 rows=18 width=22) (actual time=0.009..0.010 rows=18 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on quiz_subject a  (cost=0.00..1.18 rows=18 width=22) (actual time=0.004..0.006 rows=18 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.312 ms
+ Execution Time: 31.239 ms
+(38 rows)
+
+                                                                      QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2484.96..2484.98 rows=10 width=66) (actual time=28.662..28.668 rows=10 loops=1)
+   Buffers: shared hit=929
+   ->  Sort  (cost=2484.96..2560.94 rows=30393 width=66) (actual time=28.661..28.665 rows=10 loops=1)
+         Sort Key: t.iniciado_em DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=929
+         ->  Hash Left Join  (cost=3.72..1828.17 rows=30393 width=66) (actual time=0.223..22.406 rows=30300 loops=1)
+               Hash Cond: (t.assunto_id = a.id)
+               Buffers: shared hit=929
+               ->  Hash Join  (cost=2.31..1746.99 rows=30393 width=60) (actual time=0.214..18.389 rows=30300 loops=1)
+                     Hash Cond: (q.categoria_id = c.id)
+                     Buffers: shared hit=928
+                     ->  Hash Join  (cost=1.16..1617.74 rows=30393 width=51) (actual time=0.202..13.379 rows=30300 loops=1)
+                           Hash Cond: (t.quiz_id = q.id)
+                           Buffers: shared hit=927
+                           ->  Seq Scan on quiz_quizattempt t  (cost=0.00..1488.50 rows=30393 width=51) (actual time=0.195..8.071 rows=30300 loops=1)
+                                 Filter: ((finalizado_em IS NOT NULL) AND (usuario_id = 8))
+                                 Rows Removed by Filter: 14700
+                                 Buffers: shared hit=926
+                           ->  Hash  (cost=1.07..1.07 rows=7 width=16) (actual time=0.004..0.004 rows=7 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on quiz_quiz q  (cost=0.00..1.07 rows=7 width=16) (actual time=0.002..0.002 rows=7 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Hash  (cost=1.07..1.07 rows=7 width=25) (actual time=0.008..0.009 rows=7 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on quiz_category c  (cost=0.00..1.07 rows=7 width=25) (actual time=0.004..0.005 rows=7 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=1.18..1.18 rows=18 width=22) (actual time=0.006..0.007 rows=18 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on quiz_subject a  (cost=0.00..1.18 rows=18 width=22) (actual time=0.002..0.003 rows=18 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.353 ms
+ Execution Time: 28.699 ms
+(38 rows)
+
