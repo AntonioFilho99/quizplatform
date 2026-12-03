@@ -1,28 +1,23 @@
 {
-  "name": "quizti-frontend",
+  "name": "frontend",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs"
+    "lint": "oxlint",
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "axe-core": "^4.14.1",
-    "jsdom": "^31.0.1",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "oxlint": "^1.94.0",
+    "vite": "^8.4.0"
   }
 }

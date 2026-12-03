@@ -40,7 +40,7 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("Defina a variável de ambiente SECRET_KEY quando DEBUG estiver desligado.")
     SECRET_KEY = "django-insecure-apenas-para-desenvolvimento-local"
 
-ALLOWED_HOSTS = env_lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
+ALLOWED_HOSTS = env_lista("ALLOWED_HOSTS", "localhost,127.0.0.1,.vercel.app")
 CSRF_TRUSTED_ORIGINS = env_lista("CSRF_TRUSTED_ORIGINS")
 # Endereços do front-end React autorizados a chamar a API (Vite roda em 5173).
 CORS_ALLOWED_ORIGINS = env_lista("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
