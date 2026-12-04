@@ -1,4 +1,7 @@
-
+{
+  "src": "/static/(.*)",
+  "dest": "config/wsgi.py"
+},
 {
   "version": 2,
   "builds": [
