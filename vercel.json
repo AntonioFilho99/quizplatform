@@ -2,7 +2,6 @@
 {
   "version": 2,
   "builds": [
-    
     {
       "src": "config/wsgi.py",
       "use": "@vercel/python",
@@ -18,10 +17,12 @@
         "distDir": "dist"
       }
     }
-    
   ],
   "routes": [
-   
+    {
+      "src": "/static/(.*)",
+      "dest": "config/wsgi.py"
+    },
     {
       "src": "/api(.*)",
       "dest": "config/wsgi.py"
@@ -32,10 +33,6 @@
     },
     {
       "src": "/contas(.*)",
-      "dest": "config/wsgi.py"
-    },
-     {
-      "src": "/static/(.*)",
       "dest": "config/wsgi.py"
     },
     {
