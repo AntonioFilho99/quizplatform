@@ -18,30 +18,32 @@
       }
     }
   ],
-  "routes": [
-    {
-      "src": "/static/(.*)",
-      "dest": "config/wsgi.py"
-    },
-    {
-      "src": "/api(.*)",
-      "dest": "config/wsgi.py"
-    },
-    {
-      "src": "/admin(.*)",
-      "dest": "config/wsgi.py"
-    },
-    {
-      "src": "/contas(.*)",
-      "dest": "config/wsgi.py"
-    },
-    {
-      "src": "/(.*\\..*)",
-      "dest": "/frontend/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/frontend/index.html"
-    }
-  ]
+ 
+"routes": [
+  {
+    "src": "/static/(.*)",
+    "dest": "config/wsgi.py"
+  },
+  {
+    "src": "/api(.*)",
+    "dest": "config/wsgi.py"
+  },
+  {
+    "src": "/admin(.*)",
+    "dest": "config/wsgi.py"
+  },
+  {
+    "src": "/contas(.*)",
+    "dest": "config/wsgi.py"
+  },
+  {
+    "src": "/(.*\\..*)",
+    "dest": "/frontend/$1"
+  },
+  {
+    "src": "/(.*)",
+    "dest": "/frontend/index.html"
+  }
+]
+
 }
