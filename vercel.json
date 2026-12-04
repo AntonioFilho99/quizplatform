@@ -1,7 +1,4 @@
-{
-  "src": "/static/(.*)",
-  "dest": "config/wsgi.py"
-},
+
 {
   "version": 2,
   "builds": [
@@ -24,12 +21,17 @@
     
   ],
   "routes": [
+   
     {
     "src": "/static/(.*)",
     "dest": "config/wsgi.py"
     },
     {
       "src": "/api(.*)",
+      "dest": "config/wsgi.py"
+    },
+     {
+      "src": "/static/(.*)",
       "dest": "config/wsgi.py"
     },
     {
