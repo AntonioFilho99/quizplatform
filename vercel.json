@@ -1,0 +1,12 @@
+{
+  "builds": [
+    {
+      "src": "config/wsgi.py",
+      "use": "@vercel/python",
+      "config": { "maxLambdaSize": "15mb", "includeFiles": ["staticfiles/**"] }
+    }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "config/wsgi.py" }
+  ]
+}
