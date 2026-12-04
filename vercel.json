@@ -19,12 +19,13 @@
     }
   ],
   "routes": [
-    {
-      "src": "/static/(.*)",
-      "dest": "config/wsgi.py"
-    },
+   
     {
       "src": "/api(.*)",
+      "dest": "config/wsgi.py"
+    },
+     {
+      "src": "/static/(.*)",
       "dest": "config/wsgi.py"
     },
     {
